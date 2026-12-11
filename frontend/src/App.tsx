@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getHealth } from "./api";
+import CrosswordGrid from "./CrosswordGrid";
+import { createGrid, extractEntries } from "./grid";
 
 type Connection =
   | { status: "connecting" }
@@ -7,6 +9,9 @@ type Connection =
   | { status: "offline"; message: string };
 
 export default function App() {
+  const [grid, setGrid] = useState(() => createGrid());
+  const entries = extractEntries(grid);
+
   const [connection, setConnection] =
     useState<Connection>({ status: "connecting" });
 
@@ -58,31 +63,61 @@ export default function App() {
         </aside>
 
         <main className="editor">
-          <h2>Welcome to Crossword Studio</h2>
-          <p>
-            Construct, edit, and publish your own crossword puzzles.
-          </p>
-
-          <div className="preview-grid" aria-hidden="true">
-            {Array.from({ length: 225 }, (_, index) => (
-              <div
-                key={index}
-                className="preview-cell"
-              />
-            ))}
-          </div>
+          <h2>Untitled crossword</h2>
 
           <p className="muted">
-            Interactive grid editing is not yet enabled.
+            {grid.rows} × {grid.cols} · Construction mode
+          </p>
+
+          <CrosswordGrid grid={grid} onChange={setGrid} />
+
+          <div className="editor-details">
+            <span>
+              Row {grid.selected.row + 1},
+              column {grid.selected.col + 1}
+            </span>
+
+            <span>
+              Direction: {grid.direction}
+            </span>
+          </div>
+
+          <p className="muted keyboard-help">
+            Type letters to fill squares. Use arrows to navigate,
+            Space to switch direction, and period or right-click
+            to toggle black squares.
           </p>
         </main>
 
         <aside className="clues">
-          <h2>Across</h2>
-          <p className="muted">No puzzle selected.</p>
+          {(["across", "down"] as const).map((direction) => (
+            <section key={direction}>
+              <h2>
+                {direction === "across" ? "Across" : "Down"}
+              </h2>
 
-          <h2>Down</h2>
-          <p className="muted">No puzzle selected.</p>
+              <div className="entry-list">
+                {entries
+                  .filter((entry) => entry.direction === direction)
+                  .map((entry) => (
+                    <button
+                      key={`${entry.number}-${entry.direction}`}
+                      className="entry-item"
+                      onClick={() =>
+                        setGrid((previous) => ({
+                          ...previous,
+                          selected: entry.start,
+                          direction: entry.direction,
+                        }))
+                      }
+                    >
+                      <strong>{entry.number}</strong>
+                      <span>{entry.pattern}</span>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          ))}
         </aside>
       </div>
 
