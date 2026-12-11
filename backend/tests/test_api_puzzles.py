@@ -356,3 +356,41 @@ def test_openapi_routes(client: TestClient) -> None:
         "/api/entries",
         "/api/validate",
     } <= paths.keys()
+
+
+def test_save_new_puzzle(client: TestClient) -> None:
+    created = client.post(
+        "/api/puzzles",
+        json={"rows": 3, "cols": 3},
+    ).json()
+
+    puzzle = created["puzzle"]
+    puzzle["title"] = "Saved crossword"
+    puzzle["cells"][0][0]["answer"] = "ABC"
+    puzzle["cells"][0][0]["color"] = "#FFC0CB"
+    puzzle["cells"][0][0]["circled"] = True
+
+    response = client.post(
+        "/api/puzzles/save",
+        json={"puzzle": puzzle},
+    )
+
+    assert response.status_code == 201
+
+    saved = response.json()
+    assert saved["puzzle"] == puzzle
+    assert saved["summary"]["id"] != created["summary"]["id"]
+
+    retrieved = client.get(f"/api/puzzles/{saved['summary']['id']}")
+
+    assert retrieved.json() == saved
+
+
+def test_save_invalid_puzzle(client: TestClient) -> None:
+    response = client.post(
+        "/api/puzzles/save",
+        json={"puzzle": {}},
+    )
+
+    assert response.status_code == 422
+    assert client.get("/api/puzzles").json() == []

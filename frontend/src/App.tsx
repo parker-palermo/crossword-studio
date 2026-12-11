@@ -1,15 +1,9 @@
 import { useEffect, useState } from "react";
 import { getHealth } from "./api";
 import CrosswordGrid from "./CrosswordGrid";
-import { createGrid, extractEntries } from "./grid";
-import type { GridState } from "./grid";
+import { extractEntries } from "./grid";
 import GridToolbar from "./GridToolbar";
-import {
-  applyEdit,
-  createHistory,
-  undo,
-  redo,
-} from "./history";
+import { useWorkspace } from "./useWorkspace";
 
 type Connection =
   | { status: "connecting" }
@@ -17,39 +11,26 @@ type Connection =
   | { status: "offline"; message: string };
 
 export default function App() {
-  const [history, setHistory] = useState(
-    () => createHistory(createGrid()),
-  );
-
   const [symmetry, setSymmetry] = useState(false);
-  const grid = history.present;
-
-  function setGrid(
-    next: GridState | ((previous: GridState) => GridState),
-  ) {
-    setHistory((previous) =>
-      applyEdit(
-        previous,
-        typeof next === "function"
-          ? next(previous.present)
-          : next,
-      ),
-    );
-  }
-
-  function undoEdit() {
-    setHistory(undo);
-  }
-
-  function redoEdit() {
-    setHistory(redo);
-  }
-  const entries = extractEntries(grid);
 
   const [connection, setConnection] =
     useState<Connection>({ status: "connecting" });
 
   const [attempt, setAttempt] = useState(0);
+
+  const connected = connection.status === "connected";
+  const workspace = useWorkspace(connected);
+
+  const {
+    grid,
+    history,
+    setGrid,
+    undoEdit,
+    redoEdit,
+  } = workspace;
+
+  const entries = extractEntries(grid);
+
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,16 +74,115 @@ export default function App() {
       <div className="workspace">
         <aside className="sidebar">
           <h2>My puzzles</h2>
-          <p className="muted">Puzzle library coming next.</p>
+          <div className="library-actions">
+            <button
+              disabled={workspace.busy}
+              onClick={workspace.newPuzzle}
+            >
+              New puzzle
+            </button>
+
+            <button
+              disabled={!connected || workspace.busy}
+              onClick={workspace.refreshLibrary}
+            >
+              Refresh
+            </button>
+          </div>
+
+          {workspace.libraryError && (
+            <p role="alert" className="tool-error">
+              {workspace.libraryError}
+            </p>
+          )}
+
+          {!connected && (
+            <p className="muted">Library unavailable offline.</p>
+          )}
+
+          {connected && workspace.library.length === 0 && (
+            <p className="muted">No saved puzzles.</p>
+          )}
+
+          <div className="library-list">
+            {workspace.library.map((item) => (
+              <button
+                key={item.id}
+                className="library-item"
+                aria-current={workspace.id === item.id}
+                disabled={!connected || workspace.busy}
+                onClick={() => void workspace.open(item.id)}
+              >
+                <strong>{item.title || "Untitled crossword"}</strong>
+                <span>{item.author || "Unknown author"}</span>
+              </button>
+            ))}
+          </div>
         </aside>
 
         <main className="editor">
-          <h2>Untitled crossword</h2>
+          <div className="puzzle-metadata">
+            <label>
+              Title
+              <input
+                value={workspace.title}
+                disabled={workspace.busy}
+                onChange={(event) =>
+                  workspace.setTitle(event.target.value)
+                }
+              />
+            </label>
+
+            <label>
+              Author
+              <input
+                value={workspace.author}
+                disabled={workspace.busy}
+                onChange={(event) =>
+                  workspace.setAuthor(event.target.value)
+                }
+              />
+            </label>
+
+            <div className="save-controls">
+              <button
+                className="primary-button"
+                disabled={
+                  !connected ||
+                  workspace.busy ||
+                  (workspace.id !== null && !workspace.dirty)
+                }
+                onClick={() => void workspace.save()}
+              >
+                {workspace.busy ? "Working..." : "Save puzzle"}
+              </button>
+
+              <span className="muted" aria-live="polite">
+                {workspace.busy
+                  ? "Working..."
+                  : workspace.dirty
+                    ? "Unsaved changes"
+                    : workspace.id === null
+                      ? "New puzzle"
+                      : "All changes saved"}
+              </span>
+            </div>
+
+            {workspace.error && (
+              <p className="tool-error" role="alert">
+                {workspace.error}
+              </p>
+            )}
+          </div>
 
           <p className="muted">
             {grid.rows} × {grid.cols} · Construction mode
           </p>
 
+          <div
+            className="editable-region"
+            inert={workspace.busy}
+          >
           <GridToolbar
             key={`${grid.rows},${grid.cols}`}
             grid={grid}
@@ -123,6 +203,8 @@ export default function App() {
             onRedo={redoEdit}
           />
 
+          </div>
+
           <div className="editor-details">
             <span>
               Row {grid.selected.row + 1},
@@ -139,6 +221,56 @@ export default function App() {
             Space to switch direction, and period or right-click
             to toggle black squares.
           </p>
+          <section className="validation-panel">
+            <h3>Puzzle validation</h3>
+
+            {!connected && (
+              <p className="muted">
+                Connect to the backend to validate.
+              </p>
+            )}
+
+            {workspace.validating && (
+              <p className="muted">Checking crossword...</p>
+            )}
+
+            {workspace.validationError && (
+              <p className="tool-error" role="alert">
+                {workspace.validationError}
+              </p>
+            )}
+
+            {workspace.report && (
+              <>
+                <div className="validation-summary">
+                  <strong>
+                    {workspace.report.ready
+                      ? "Ready"
+                      : workspace.report.valid
+                        ? "Structurally valid"
+                        : "Structural issues found"}
+                  </strong>
+
+                  <span>
+                    {workspace.report.error_count} errors ·{" "}
+                    {workspace.report.warning_count} warnings
+                  </span>
+                </div>
+
+                <ul className="validation-issues">
+                  {workspace.report.issues.map((issue, index) => (
+                    <li
+                      key={`${issue.code}-${index}`}
+                      className={`issue-${issue.severity}`}
+                    >
+                      {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
         </main>
 
         <aside className="clues">

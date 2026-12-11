@@ -259,3 +259,17 @@ def validate(body: ValidationRequest) -> ValidationResponse:
         warning_count=len(report.warnings),
         issues=[asdict(issue) for issue in report.issues],
     )
+
+
+@router.post("/puzzles/save", status_code=201)
+def save_new_puzzle(
+    body: PuzzleRequest,
+    repo: Repository,
+) -> PuzzleResponse:
+    """Persist an entire new puzzle in a single operation."""
+    puzzle = _decode(body.puzzle)
+
+    return PuzzleResponse(
+        summary=repo.create(puzzle),
+        puzzle=_encode(puzzle),
+    )
