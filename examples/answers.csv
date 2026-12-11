@@ -1,0 +1,7 @@
+answer,clue,color,circled,theme
+PIANO,Instrument with 88 keys,,,true
+TREBLE,High musical register,,,true
+OCTAVE,Interval spanning eight scale degrees,,,true
+TEMPO,Speed of a musical performance,#ADD8E6,false,true
+FORTE,Musical instruction to play loudly,#ADD8E6,false,true
+SONATA,Composition typically divided into movements,,true,false
