@@ -4,6 +4,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+if ! command -v python >/dev/null 2>&1 ||
+    [ "${CONDA_DEFAULT_ENV:-}" != "crossword-studio" ]; then
+    printf '[FAIL] Crossword Studio environment is not active.\n'
+    printf 'Run: conda activate crossword-studio\n'
+    exit 1
+fi
+
 run_check() {
     local name="$1"
     shift
@@ -46,4 +53,8 @@ else
     exit "$status"
 fi
 
+run_check "Frontend type checking" npm --prefix frontend run typecheck
+run_check "Frontend unit tests" npm --prefix frontend test
+run_check "Frontend production build" npm --prefix frontend run build
+run_check "Frontend security audit" npm --prefix frontend audit
 printf '[PASS] All checks passed\n'

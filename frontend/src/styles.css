@@ -1,0 +1,158 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202124;
+  background: #f7f7f5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 28px;
+  background: white;
+  border-bottom: 1px solid #dededb;
+}
+
+.header h1 {
+  font-size: 20px;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+
+.subtitle,
+.muted {
+  color: #717171;
+  font-size: 13px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 260px;
+  flex: 1;
+}
+
+.sidebar,
+.clues {
+  padding: 24px;
+  background: white;
+}
+
+.sidebar {
+  border-right: 1px solid #dededb;
+}
+
+.clues {
+  border-left: 1px solid #dededb;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.editor {
+  padding: 32px;
+  text-align: center;
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  width: 100%;
+  max-width: 480px;
+  margin: 32px auto;
+  border: 2px solid #242424;
+  background: #888;
+  gap: 1px;
+}
+
+.preview-cell {
+  aspect-ratio: 1;
+  background: white;
+}
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid #dededb;
+  background: white;
+  font-size: 13px;
+}
+
+.connected {
+  color: #237344;
+}
+
+.connecting {
+  color: #777;
+}
+
+.offline {
+  color: #a83434;
+}
+
+button {
+  font: inherit;
+  padding: 7px 12px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #f1f1f1;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 160px minmax(0, 1fr) 180px;
+  }
+
+  .sidebar,
+  .clues,
+  .editor {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .clues {
+    border: none;
+    border-bottom: 1px solid #dededb;
+  }
+
+  .subtitle {
+    display: none;
+  }
+}
