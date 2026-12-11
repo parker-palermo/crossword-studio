@@ -116,7 +116,7 @@ export function selectCell(
   };
 }
 
-function replaceCell(
+export function replaceCell(
   grid: GridState,
   position: Coordinate,
   cell: Cell,

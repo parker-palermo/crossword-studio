@@ -11,20 +11,26 @@ import {
   getRun,
   samePosition,
   selectCell,
-  toggleBlock,
 } from "./grid";
 
 import type { GridState } from "./grid";
 import { handleGridKey, isEditorKey } from "./keyboard";
+import { toggleSymmetricBlock } from "./gridTools";
 
 interface Props {
   grid: GridState;
   onChange: (grid: GridState) => void;
+  symmetry: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
 export default function CrosswordGrid({
   grid,
   onChange,
+  symmetry,
+  onUndo,
+  onRedo,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
 
@@ -43,6 +49,23 @@ export default function CrosswordGrid({
     event: KeyboardEvent<HTMLDivElement>,
   ) {
     if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.nativeEvent.isComposing &&
+      event.key.toLowerCase() === "z"
+    ) {
+      event.preventDefault();
+
+      if (event.shiftKey) {
+        onRedo();
+      } else {
+        onUndo();
+      }
+
+      return;
+    }
+
+    if (
       event.metaKey ||
       event.ctrlKey ||
       event.altKey ||
@@ -53,6 +76,13 @@ export default function CrosswordGrid({
     }
 
     event.preventDefault();
+    if (event.key === "." || event.key === "#") {
+      onChange(
+        toggleSymmetricBlock(grid, grid.selected, symmetry),
+      );
+      return;
+    }
+
     onChange(handleGridKey(grid, event.key));
   }
 
@@ -90,6 +120,8 @@ export default function CrosswordGrid({
             cell.blocked ? "blocked" : "",
             highlighted ? "highlighted" : "",
             selected ? "selected" : "",
+            cell.circled ? "circled" : "",
+            cell.color !== null ? "custom-highlight" : "",
           ].filter(Boolean).join(" ");
 
           return (
@@ -97,6 +129,11 @@ export default function CrosswordGrid({
               type="button"
               key={`${r},${c}`}
               className={classes}
+              style={
+                cell.color && !cell.blocked
+                  ? { backgroundColor: cell.color }
+                  : undefined
+              }
               tabIndex={-1}
               aria-pressed={selected}
               aria-label={
@@ -111,7 +148,9 @@ export default function CrosswordGrid({
               }}
               onContextMenu={(event) => {
                 event.preventDefault();
-                onChange(toggleBlock(grid, position));
+                onChange(
+                  toggleSymmetricBlock(grid, position, symmetry),
+                );
                 container.current?.focus();
               }}
             >
@@ -122,7 +161,24 @@ export default function CrosswordGrid({
                       {number}
                     </span>
                   )}
-                  <span className="cell-answer">
+                  {cell.circled && (
+                    <span className="cell-circle" aria-hidden="true" />
+                  )}
+                  <span
+                    className={
+                      cell.answer.length > 1
+                        ? "cell-answer rebus-answer"
+                        : "cell-answer"
+                    }
+                    style={
+                      cell.answer.length > 2
+                        ? {
+                            fontSize:
+                              `${Math.max(6, 27 / cell.answer.length)}px`,
+                          }
+                        : undefined
+                    }
+                  >
                     {cell.answer}
                   </span>
                 </>

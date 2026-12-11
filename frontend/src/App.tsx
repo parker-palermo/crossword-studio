@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { getHealth } from "./api";
 import CrosswordGrid from "./CrosswordGrid";
 import { createGrid, extractEntries } from "./grid";
+import type { GridState } from "./grid";
+import GridToolbar from "./GridToolbar";
+import {
+  applyEdit,
+  createHistory,
+  undo,
+  redo,
+} from "./history";
 
 type Connection =
   | { status: "connecting" }
@@ -9,7 +17,33 @@ type Connection =
   | { status: "offline"; message: string };
 
 export default function App() {
-  const [grid, setGrid] = useState(() => createGrid());
+  const [history, setHistory] = useState(
+    () => createHistory(createGrid()),
+  );
+
+  const [symmetry, setSymmetry] = useState(false);
+  const grid = history.present;
+
+  function setGrid(
+    next: GridState | ((previous: GridState) => GridState),
+  ) {
+    setHistory((previous) =>
+      applyEdit(
+        previous,
+        typeof next === "function"
+          ? next(previous.present)
+          : next,
+      ),
+    );
+  }
+
+  function undoEdit() {
+    setHistory(undo);
+  }
+
+  function redoEdit() {
+    setHistory(redo);
+  }
   const entries = extractEntries(grid);
 
   const [connection, setConnection] =
@@ -69,7 +103,25 @@ export default function App() {
             {grid.rows} × {grid.cols} · Construction mode
           </p>
 
-          <CrosswordGrid grid={grid} onChange={setGrid} />
+          <GridToolbar
+            key={`${grid.rows},${grid.cols}`}
+            grid={grid}
+            onChange={setGrid}
+            symmetry={symmetry}
+            onSymmetryChange={setSymmetry}
+            canUndo={history.past.length > 0}
+            canRedo={history.future.length > 0}
+            onUndo={undoEdit}
+            onRedo={redoEdit}
+          />
+
+          <CrosswordGrid
+            grid={grid}
+            onChange={setGrid}
+            symmetry={symmetry}
+            onUndo={undoEdit}
+            onRedo={redoEdit}
+          />
 
           <div className="editor-details">
             <span>

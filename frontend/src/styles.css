@@ -275,3 +275,143 @@ button:disabled {
 .clues section + section {
   margin-top: 24px;
 }
+
+.construction-toolbar {
+  max-width: 600px;
+  margin: 18px auto 0;
+  padding: 14px;
+  background: white;
+  border: 1px solid #dededb;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.tool-group + .tool-group {
+  border-top: 1px solid #e8e8e5;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.tool-group h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+}
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tool-row + .tool-row {
+  margin-top: 8px;
+}
+
+.tool-row button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.symmetry-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid #b8b8b8;
+}
+
+.color-swatch[aria-pressed="true"] {
+  outline: 2px solid #3675b4;
+  outline-offset: 2px;
+}
+
+.custom-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-color input {
+  width: 32px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+}
+
+.dimension-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dimension-field input {
+  width: 58px;
+}
+
+.rebus-input {
+  width: 110px;
+  text-transform: uppercase;
+}
+
+.dimension-field input,
+.rebus-input {
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.tool-error {
+  color: #a83434;
+  margin: 6px 0 0;
+}
+
+.danger-button {
+  color: #a83434;
+}
+
+.cell-circle {
+  position: absolute;
+  width: 86%;
+  height: 86%;
+  border: 1px solid #555;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.cell-number {
+  z-index: 2;
+}
+
+.cell-answer {
+  position: relative;
+  z-index: 1;
+}
+
+.rebus-answer {
+  font-size: clamp(8px, 1.2vw, 16px);
+  overflow-wrap: anywhere;
+  max-width: 94%;
+}
+
+.crossword-cell.custom-highlight.highlighted {
+  box-shadow: inset 0 0 0 2px #95bce4;
+}
+
+.crossword-cell.custom-highlight.selected {
+  box-shadow: inset 0 0 0 3px #3675b4;
+}
