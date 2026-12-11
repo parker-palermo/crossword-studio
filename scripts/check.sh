@@ -4,23 +4,46 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-echo "=== Linting ==="
-python -m ruff check backend
+run_check() {
+    local name="$1"
+    shift
+    local output
+    local status
 
-echo ""
-echo "=== Formatting ==="
-python -m ruff format --check backend
+    if output=$("$@" 2>&1); then
+        printf '[PASS] %s\n' "$name"
+    else
+        status=$?
+        printf '[FAIL] %s (exit %s)\n' "$name" "$status"
+        printf '%s\n' "$output"
+        exit "$status"
+    fi
+}
 
-echo ""
-echo "=== Static Type Checking ==="
-python -m mypy
+run_check "Linting" python -m ruff check backend
+run_check "Formatting" python -m ruff format --check backend
+run_check "Type checking" python -m mypy
 
-echo ""
-echo "=== Unit Tests ==="
-python -m pytest \
+if output=$(python -m pytest \
+    -q \
     --cov=app \
-    --cov-report=term-missing \
-    -v
+    --cov-report=term \
+    --color=no 2>&1); then
 
-echo ""
-echo "=== All checks passed ==="
+    printf '[PASS] Unit tests\n'
+    printf '%s\n' "$output" | tail -n 1
+
+    printf '%s\n' "$output" | awk '
+        $1 == "TOTAL" {
+            printf "Coverage: %s (%s statements, %s missed)\n",
+                $4, $2, $3
+        }
+    '
+else
+    status=$?
+    printf '[FAIL] Unit tests (exit %s)\n' "$status"
+    printf '%s\n' "$output"
+    exit "$status"
+fi
+
+printf '[PASS] All checks passed\n'
