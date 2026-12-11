@@ -1,6 +1,7 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
+
 from app.core.models import Cell, Direction, EntryKey, Grid, Puzzle
 
 

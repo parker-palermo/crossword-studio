@@ -46,3 +46,6 @@ select = [
 python_version = "3.12"
 strict = true
 files = ["backend/app"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
