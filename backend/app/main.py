@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.routes import router
 from app.config import Settings
 from app.storage.repository import PuzzleRepository
 
@@ -44,5 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "application": "crossword-studio",
             "version": __version__,
         }
+
+    application.include_router(router)
 
     return application
