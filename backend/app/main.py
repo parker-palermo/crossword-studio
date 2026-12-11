@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api.files import router as files_router
 from app.api.routes import router
 from app.config import Settings
 from app.storage.repository import PuzzleRepository
@@ -47,5 +48,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     application.include_router(router)
+    application.include_router(files_router)
 
     return application
