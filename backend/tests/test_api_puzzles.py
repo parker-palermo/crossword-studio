@@ -394,3 +394,108 @@ def test_save_invalid_puzzle(client: TestClient) -> None:
 
     assert response.status_code == 422
     assert client.get("/api/puzzles").json() == []
+
+
+def test_invalid_structure_can_be_saved(client: TestClient) -> None:
+    created = client.post(
+        "/api/puzzles",
+        json={"rows": 1, "cols": 2},
+    ).json()
+
+    puzzle = created["puzzle"]
+    puzzle["title"] = "Unfinished draft"
+
+    validation = client.post(
+        "/api/validate",
+        json={"puzzle": puzzle},
+    ).json()
+
+    assert not validation["valid"]
+    assert not validation["ready"]
+    assert validation["error_count"] > 0
+
+    response = client.post(
+        "/api/puzzles/save",
+        json={"puzzle": puzzle},
+    )
+
+    assert response.status_code == 201
+
+    saved = response.json()
+    puzzle_id = saved["summary"]["id"]
+
+    retrieved = client.get(f"/api/puzzles/{puzzle_id}")
+
+    assert retrieved.status_code == 200
+    assert retrieved.json()["puzzle"] == puzzle
+
+    puzzle["title"] = "Updated unfinished draft"
+
+    updated = client.put(
+        f"/api/puzzles/{puzzle_id}",
+        json={"puzzle": puzzle},
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["puzzle"] == puzzle
+
+
+def test_symmetry_validation_is_optional(client: TestClient) -> None:
+    created = client.post(
+        "/api/puzzles",
+        json={"rows": 5, "cols": 5},
+    ).json()
+
+    puzzle = created["puzzle"]
+    puzzle["cells"][0][0]["blocked"] = True
+
+    enabled = client.post(
+        "/api/validate",
+        json={
+            "puzzle": puzzle,
+            "check_symmetry": True,
+        },
+    )
+
+    disabled = client.post(
+        "/api/validate",
+        json={
+            "puzzle": puzzle,
+            "check_symmetry": False,
+        },
+    )
+
+    assert enabled.status_code == 200
+    assert disabled.status_code == 200
+
+    enabled_codes = {issue["code"] for issue in enabled.json()["issues"]}
+
+    disabled_codes = {issue["code"] for issue in disabled.json()["issues"]}
+
+    assert "asymmetric" in enabled_codes
+    assert "asymmetric" not in disabled_codes
+
+
+def test_asymmetric_puzzle_can_be_saved(client: TestClient) -> None:
+    created = client.post(
+        "/api/puzzles",
+        json={"rows": 5, "cols": 5},
+    ).json()
+
+    puzzle = created["puzzle"]
+    puzzle["cells"][0][0]["blocked"] = True
+
+    response = client.post(
+        "/api/puzzles/save",
+        json={"puzzle": puzzle},
+    )
+
+    assert response.status_code == 201
+
+    saved = response.json()
+    puzzle_id = saved["summary"]["id"]
+
+    retrieved = client.get(f"/api/puzzles/{puzzle_id}")
+
+    assert retrieved.status_code == 200
+    assert retrieved.json()["puzzle"] == puzzle

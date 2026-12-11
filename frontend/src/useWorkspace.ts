@@ -42,7 +42,10 @@ function errorMessage(error: unknown): string {
     : "Unexpected error";
 }
 
-export function useWorkspace(connected: boolean) {
+export function useWorkspace(
+  connected: boolean,
+  checkSymmetry = false,
+) {
   const [history, setHistory] = useState(
     () => createHistory(createGrid()),
   );
@@ -152,7 +155,11 @@ export function useWorkspace(connected: boolean) {
     setValidating(true);
 
     const timer = window.setTimeout(() => {
-      validatePuzzle(document, controller.signal)
+      validatePuzzle(
+        document,
+        controller.signal,
+        checkSymmetry,
+      )
         .then((result) => {
           if (!controller.signal.aborted) {
             setReport(result);
@@ -174,7 +181,7 @@ export function useWorkspace(connected: boolean) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [document, connected]);
+  }, [document, connected, checkSymmetry]);
 
   function setGrid(
     next: GridState | ((previous: GridState) => GridState),

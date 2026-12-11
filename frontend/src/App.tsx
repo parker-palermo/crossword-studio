@@ -3,6 +3,11 @@ import { getHealth } from "./api";
 import CrosswordGrid from "./CrosswordGrid";
 import { extractEntries } from "./grid";
 import GridToolbar from "./GridToolbar";
+import {
+  countSymmetryConflicts,
+  enforceRotationalSymmetry,
+  hasRotationalSymmetry,
+} from "./gridTools";
 import { useWorkspace } from "./useWorkspace";
 
 type Connection =
@@ -19,7 +24,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
 
   const connected = connection.status === "connected";
-  const workspace = useWorkspace(connected);
+  const workspace = useWorkspace(connected, symmetry);
 
   const {
     grid,
@@ -30,6 +35,38 @@ export default function App() {
   } = workspace;
 
   const entries = extractEntries(grid);
+
+  useEffect(() => {
+    if (symmetry && !hasRotationalSymmetry(grid)) {
+      setSymmetry(false);
+    }
+  }, [grid, symmetry]);
+
+  function changeSymmetry(enabled: boolean) {
+    if (workspace.busy) {
+      return;
+    }
+
+    if (!enabled) {
+      setSymmetry(false);
+      return;
+    }
+
+    const conflicts = countSymmetryConflicts(grid);
+
+    if (
+      conflicts > 0 &&
+      !window.confirm(
+        `Applying symmetry will erase content or decorations ` +
+        `from ${conflicts} square(s). Continue?`,
+      )
+    ) {
+      return;
+    }
+
+    setGrid(enforceRotationalSymmetry(grid));
+    setSymmetry(true);
+  }
 
 
   useEffect(() => {
@@ -188,7 +225,7 @@ export default function App() {
             grid={grid}
             onChange={setGrid}
             symmetry={symmetry}
-            onSymmetryChange={setSymmetry}
+            onSymmetryChange={changeSymmetry}
             canUndo={history.past.length > 0}
             canRedo={history.future.length > 0}
             onUndo={undoEdit}
@@ -223,6 +260,18 @@ export default function App() {
           </p>
           <section className="validation-panel">
             <h3>Puzzle validation</h3>
+
+            <p className="muted">
+              Validation issues do not prevent saving your
+              crossword. You can resolve them at any time.
+            </p>
+
+            <p className="muted">
+              Rotational symmetry: {symmetry
+                ? "Required"
+                : "Optional"}
+            </p>
+
 
             {!connected && (
               <p className="muted">

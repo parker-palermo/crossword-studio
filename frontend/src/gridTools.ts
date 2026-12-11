@@ -166,3 +166,74 @@ export function resizeGrid(
 export function resetGrid(grid: GridState): GridState {
   return createGrid(grid.rows, grid.cols);
 }
+
+export function hasRotationalSymmetry(
+  grid: GridState,
+): boolean {
+  return grid.cells.every((row, r) =>
+    row.every((cell, c) =>
+      cell.blocked === getCell(
+        grid,
+        mirrorPosition(grid, { row: r, col: c }),
+      )?.blocked,
+    ),
+  );
+}
+
+export function enforceRotationalSymmetry(
+  grid: GridState,
+): GridState {
+  if (hasRotationalSymmetry(grid)) {
+    return grid;
+  }
+
+  return {
+    ...grid,
+    cells: grid.cells.map((row, r) =>
+      row.map((cell, c) => {
+        const mirror = getCell(
+          grid,
+          mirrorPosition(grid, { row: r, col: c }),
+        );
+
+        if (!cell.blocked && mirror?.blocked) {
+          return {
+            ...emptyCell(),
+            blocked: true,
+          };
+        }
+
+        return cell;
+      }),
+    ),
+  };
+}
+
+export function countSymmetryConflicts(
+  grid: GridState,
+): number {
+  let count = 0;
+
+  grid.cells.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const mirror = getCell(
+        grid,
+        mirrorPosition(grid, { row: r, col: c }),
+      );
+
+      if (
+        !cell.blocked &&
+        mirror?.blocked &&
+        (
+          cell.answer !== "" ||
+          cell.color !== null ||
+          cell.circled
+        )
+      ) {
+        count++;
+      }
+    });
+  });
+
+  return count;
+}

@@ -173,3 +173,35 @@ describe("Puzzle persistence API", () => {
     );
   });
 });
+
+describe("Configurable symmetry validation", () => {
+  it.each([true, false])(
+    "passes symmetry preference %s to the backend",
+    async (checkSymmetry) => {
+      const mock = mockResponse({
+        valid: true,
+        ready: false,
+        error_count: 0,
+        warning_count: 0,
+        issues: [],
+      });
+
+      await validatePuzzle(
+        puzzle,
+        undefined,
+        checkSymmetry,
+      );
+
+      expect(mock).toHaveBeenCalledWith(
+        "/api/validate",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            puzzle,
+            check_symmetry: checkSymmetry,
+          }),
+        }),
+      );
+    },
+  );
+});

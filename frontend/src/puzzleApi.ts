@@ -77,11 +77,18 @@ export async function savePuzzle(
 export async function validatePuzzle(
   puzzle: PuzzleDocument,
   signal?: AbortSignal,
+  checkSymmetry?: boolean,
 ): Promise<ValidationReport> {
   return parseValidation(
     await requestJson(
       "/validate",
-      jsonOptions("POST", { puzzle }, signal),
+      jsonOptions(
+        "POST",
+        checkSymmetry === undefined
+          ? { puzzle }
+          : { puzzle, check_symmetry: checkSymmetry },
+        signal,
+      ),
     ),
   );
 }
