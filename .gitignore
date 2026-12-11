@@ -1,0 +1,60 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Python environments
+.venv/
+venv/
+.env/
+.conda/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Personal puzzle data
+data/puzzles/
+data/exports/
+data/imports/
+data/dictionaries/*
+!data/dictionaries/.gitkeep
+
+# JavaScript
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Temporary files
+tmp/
+temp/
+*.log
